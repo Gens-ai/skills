@@ -39,10 +39,10 @@ Self-contained (no external dependencies). See [its SKILL.md](./issue-tracking/S
 ### [`resolve-issue`](./resolve-issue)
 The "do the work" counterpart to `issue-tracking`: pick an issue (by number, description, or oldest open), fix it, close it out.
 
-- **Marks `in-progress` on the primary branch first**, then does the fix in an isolated git worktree (verifying the worktree's base, which Claude Code's `worktree.baseRef` can get wrong).
+- **Claims before working, visibly** — reads issue state from the remote (not a stale local copy), skips anything claimed, PR'd or branched by someone else, then pushes a doc-only claim (`claimed_by`/`claimed_at`) built on the remote tip. A rejected push means a teammate won the race. Then it does the fix in an isolated git worktree (verifying the worktree's base, which Claude Code's `worktree.baseRef` can get wrong).
 - **Multi-repo aware** — respects per-repo working branches documented in the project's CLAUDE.md.
 - **Blocks or parks instead of forcing** — unworkable issues go `blocked`; UI-visible fixes go `needs-review` with test steps that name real records and URLs.
-- **Commit rules** — invoking the skill authorizes only the doc-only status-flip commits; any commit with real code still needs explicit approval. Never pushes.
+- **Commit rules** — invoking the skill authorizes only the doc-only status-flip commits; any commit with real code still needs explicit approval. The only pushes are the claim and its release; never pushes the local branch or code.
 
 Requires `issue-tracking`. Uses Claude Code's `EnterWorktree`/`ExitWorktree` tools. See [its SKILL.md](./resolve-issue/SKILL.md).
 
