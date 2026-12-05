@@ -10,13 +10,13 @@ A safe, portable lifecycle for local dev servers. The value isn't a magic start 
 
 ## Stopping
 
-For "stop / kill / shut down the dev servers", run the bundled teardown:
+For "stop / kill / shut down the dev servers", run the bundled teardown (always by absolute path — the shell's cwd is the project, not this skill's directory):
 
 ```bash
-bash scripts/stop-dev
+bash ~/.claude/skills/dev-servers/scripts/stop-dev
 ```
 
-It stops all running Docker containers, kills Vite dev servers, and stops any system services configured in the script. Edit `scripts/stop-dev` to add the services you run locally (mysqld, postgresql, redis, …), or copy it onto your PATH as `stop-dev` for convenience.
+It stops all running Docker containers, kills Vite dev servers, and stops any system services configured in the script. Edit `~/.claude/skills/dev-servers/scripts/stop-dev` to add the services you run locally (mysqld, postgresql, redis, …), or copy it onto your PATH as `stop-dev` for convenience.
 
 ## Starting
 
@@ -35,7 +35,7 @@ If it exists, **read it and follow those instructions exclusively** — ignore t
 ### Step 1 — stop everything first
 
 ```bash
-bash scripts/stop-dev
+bash ~/.claude/skills/dev-servers/scripts/stop-dev
 ```
 
 Run this unconditionally before starting anything, to clear containers/processes/services that could hold ports.
@@ -84,6 +84,7 @@ Report:
 
 ## Notes
 
-- `scripts/stop-dev` stops **all** running Docker containers — intended for a dev box where containers *are* dev services. If you run non-dev containers locally, comment that block out.
+- The bundled `stop-dev` script stops **all** running Docker containers — intended for a dev box where containers *are* dev services. If you run non-dev containers locally, comment that block out.
 - Stopping system services needs **passwordless sudo** for those units (non-interactive runs).
 - Written for Linux/macOS with bash; the service-stop step assumes systemd.
+- **Rootless Docker** stacks (unhealthy containers that still work, containers that won't stop with "permission denied", host AppArmor profiles attaching to container binaries, which daemon owns a container): see `references/rootless-docker.md`.

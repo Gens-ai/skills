@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Tear down local dev services so nothing holds onto a port. Safe to run anytime.
-# Stops all running Docker containers, kills Vite dev servers, and stops any
-# system services you list below. Put this on your PATH (e.g. ~/.local/bin/stop-dev)
-# or run it from the skill: `bash scripts/stop-dev`.
+# Stops all running Docker containers, kills Vite and Next.js dev servers, and
+# stops any system services you list below. Put this on your PATH (e.g.
+# ~/.local/bin/stop-dev) or run it from the skill: `bash scripts/stop-dev`.
 set -euo pipefail
 
 # --- CONFIG: local system services to stop (uncomment/add the ones you run) ---
@@ -16,7 +16,7 @@ SERVICES=(
   # redis-server
 )
 
-stopped_containers=0; stopped_vite=0; stopped_services=()
+stopped_containers=0; stopped_vite=0; stopped_next=0; stopped_services=()
 
 # Stop all running Docker containers (aggressive on purpose: a dev box's containers
 # are dev services. Comment this out if you run non-dev containers locally.)
@@ -35,6 +35,15 @@ if [[ -n "$vite_pids" ]]; then
   kill $vite_pids &>/dev/null || true
 fi
 
+# Kill Next.js dev servers so they release their port. `next dev` spawns a
+# `next-server (vX.Y.Z)` worker that actually holds the listening socket and
+# rewrites its own process title, so it won't match a `next dev`-only pattern.
+next_pids="$(pgrep -f 'next-server|next/dist/bin/next dev' || true)"
+if [[ -n "$next_pids" ]]; then
+  stopped_next="$(echo "$next_pids" | wc -l)"
+  kill $next_pids &>/dev/null || true
+fi
+
 # Stop configured system services
 if [[ ${#SERVICES[@]} -gt 0 ]]; then
   for service in "${SERVICES[@]}"; do
@@ -48,5 +57,6 @@ fi
 [[ $stopped_containers -gt 0 ]] && echo "Stopped $stopped_containers Docker container(s)"
 [[ ${#stopped_services[@]} -gt 0 ]] && echo "Stopped system service(s): ${stopped_services[*]}"
 [[ $stopped_vite -gt 0 ]] && echo "Stopped $stopped_vite Vite process(es)"
-[[ $stopped_containers -eq 0 && ${#stopped_services[@]} -eq 0 && $stopped_vite -eq 0 ]] && echo "Nothing was running"
+[[ $stopped_next -gt 0 ]] && echo "Stopped $stopped_next Next.js process(es)"
+[[ $stopped_containers -eq 0 && ${#stopped_services[@]} -eq 0 && $stopped_vite -eq 0 && $stopped_next -eq 0 ]] && echo "Nothing was running"
 exit 0
